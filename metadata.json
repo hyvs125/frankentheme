@@ -4,7 +4,7 @@
   "description": "Minimalism Music lyrics with an Apple Music look for the rest of YouTube Music: bold SF font, Apple sidebar, search, chips and menus, a pill-shaped player bar, and a Spicy Lyrics style fullscreen player.",
   "creators": ["hyvs125"],
   "minVersion": "3.1.0",
-  "hasShaders": false,
+  "hasShaders": true,
   "version": "1.0.0",
   "tags": ["apple-music", "minimal", "dark", "fullscreen", "rounded"],
   "images": ["1.png", "2.png", "3.png"]
