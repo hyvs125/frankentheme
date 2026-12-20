@@ -1,4 +1,4 @@
-Minimalism Music lyrics, wrapped in an Apple Music look for the rest of YouTube Music, with a fullscreen player laid out like Spicy Lyrics.
+frankentheme, Minimalism Music lyrics, wrapped in an Apple Music look for the rest of YouTube Music, with a fullscreen player laid out like Spicy Lyrics.
 
 ## Features
 
