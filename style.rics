@@ -3633,7 +3633,7 @@ ytmusic-player-page[player-fullscreened]:not([blyrics-dfs]):not([blyrics-karaoke
 
 :root {
   --fk-r: calc(var(--blyrics-video-aspect-ratio, 16 / 9));
-  --fk-square: round(up, clamp(0, 1 - max(var(--fk-r) - 1, 1 - var(--fk-r)) * 50, 1), 1);
+  --fk-square: round(up, clamp(0, calc(1 - max(calc(var(--fk-r) - 1), calc(1 - var(--fk-r))) * 50), 1), 1);
   --fs-square-shift-y: 0px;   /* extra vertical nudge for 1:1 video only, on top of --fs-video-shift-y (positive = lower) */
 }
 
