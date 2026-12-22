@@ -1,5 +1,10 @@
-/* Minimalism Music x Apple Music, merged theme for BetterLyrics 3.1.0 canary (WebGL renderer)
-   Lyrics: Minimalism Music. Title / artist / album / year in the player bar: Apple Music. */
+/* Minimalism Music x Apple Music, merged theme for Better Lyrics 3.2.0.1 canary (.rics)
+   Lyrics: Minimalism Music. Title / artist / album / year in the player bar: Apple Music.
+   3.2 change: the lyrics are styled by the @lyrics block at the END of this file. The old lyric
+   variables (--blyrics-*), the knob comments below and the .blyrics--* selectors are no longer read.
+   Everything else is page CSS and works as before.
+   Like / dislike buttons: round glass buttons with a star and a thumb-down, as in MSM Lite. The 3-dot
+   (quick actions) stays fixed at the top left. */
 
 /*
 CREDITS TO:
@@ -171,11 +176,14 @@ blyrics-long-word-threshold = 1500;
 
 /* =====================================================================
    FONTS
+   Better Lyrics 3.2 draws the lyrics itself and only loads .woff2 fonts from approved hosts
+   (cdn.jsdelivr.net is one), so these come from the pinned npm package
+   @qpokychuk/sf-pro-display@1.0.2 instead of raw.githubusercontent.com (.otf).
    ===================================================================== */
 
 @font-face {
   font-family: "SF Pro Display";
-  src: url("https://raw.githubusercontent.com/sahibjotsaggu/San-Francisco-Pro-Fonts/refs/heads/master/SF-Pro-Display-Regular.otf") format("opentype");
+  src: url("https://cdn.jsdelivr.net/npm/@qpokychuk/sf-pro-display@1.0.2/src/SFProDisplay-Regular.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -183,7 +191,7 @@ blyrics-long-word-threshold = 1500;
 
 @font-face {
   font-family: "SF Pro Display";
-  src: url("https://raw.githubusercontent.com/sahibjotsaggu/San-Francisco-Pro-Fonts/refs/heads/master/SF-Pro-Display-Bold.otf") format("opentype");
+  src: url("https://cdn.jsdelivr.net/npm/@qpokychuk/sf-pro-display@1.0.2/src/SFProDisplay-Bold.woff2") format("woff2");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -192,7 +200,7 @@ blyrics-long-word-threshold = 1500;
 /* Apple Music lyric face. Declared as a weight range so the browser never fakes extra bold on top of it. */
 @font-face {
   font-family: "MySanFrancisco";
-  src: url("https://raw.githubusercontent.com/sahibjotsaggu/San-Francisco-Pro-Fonts/refs/heads/master/SF-Pro-Display-Bold.otf") format("opentype");
+  src: url("https://cdn.jsdelivr.net/npm/@qpokychuk/sf-pro-display@1.0.2/src/SFProDisplay-Bold.woff2") format("woff2");
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
@@ -684,14 +692,97 @@ tp-yt-paper-item.yt-dropdown-menu {
 .autoscroll-resume-button:hover { text-shadow: none; }
 .autoscroll-resume-button:active { scale: 0.95; }
 
-/* fullscreen: dock hidden until the pointer reaches it (or a menu is open) */
+/* fullscreen: the dock's controls are hidden until the pointer reaches them (or a menu is open).
+   The fade is on the controls (.blyrics-dock__inner), NOT on the whole .blyrics-dock: the
+   "Resume autoscroll" pill lives inside the dock too, and with the dock at opacity 0 the pill was
+   invisible in fullscreen. Now the dock itself stays opaque, so the pill shows whenever autoscroll
+   is paused. */
 #layout[player-fullscreened]:not([blyrics-dfs]) .blyrics-dock {
+  opacity: 1;
+}
+
+#layout[player-fullscreened]:not([blyrics-dfs]) .blyrics-dock .blyrics-dock__inner {
   opacity: var(--dock-idle-opacity);
   transition: opacity 0.3s ease;
 }
 
-#layout[player-fullscreened]:not([blyrics-dfs]) .blyrics-dock:is(:hover, :has(.blyrics-dock__menu)) {
+#layout[player-fullscreened]:not([blyrics-dfs]) .blyrics-dock:is(:hover, :has(.blyrics-dock__menu)) .blyrics-dock__inner {
   opacity: 1;
+}
+
+/* fullscreen: the "Resume autoscroll" pill, placed from the lyrics panel.
+   The pill sits inside the dock's container, which is position: fixed AND moved with a transform.
+   That makes it the containing block of anything inside it, so the earlier position: fixed + left: 71vw
+   was measured from that container, not from the screen, and the pill landed outside the viewport
+   (the DevTools check returned null for the element under the pill's centre). Now the pill is placed
+   with CSS anchor positioning, the same way shuffle / repeat are: the lyrics panel (#side-panel) is
+   the anchor, and the pill is centred on it horizontally; its height comes from the "..." button (see below). The numbers after the commas
+   are fallbacks, used if the anchor is not found (top of the container, middle of the container).
+   Better Lyrics still shows or hides the pill with autoscroll-hidden="true"; while hidden this rule
+   does not apply, so the pill only shows while autoscroll is paused. */
+ytmusic-player-page[player-fullscreened]:not([blyrics-dfs]) #side-panel {
+  anchor-name: --fs-lyrics;
+}
+
+/* Test recording (22 Dec): the pill was now drawn, but only its bottom edge showed at the top of the
+   screen, because #side-panel starts ABOVE the screen (about 54px). So the horizontal centre still comes
+   from the lyrics panel, but the height now comes from the "..." button at the top left, which is always
+   on screen: the pill's vertical centre sits on the button's vertical centre. */
+#layout[player-fullscreened]:not([blyrics-dfs]) .blyrics-fs-more {
+  anchor-name: --fs-more;
+}
+
+/* Why the pill did not show, 22 Dec (second recording): the pill is a child of .blyrics-dock, and in
+   fullscreen the dock is position: fixed with left: 100% and a transform (translateX(-100%)). A
+   transformed ancestor becomes the containing block of the pill, so (1) its top / left are measured
+   from the small dock box at the bottom right, not from the screen, and (2) CSS anchors only work
+   when the anchor is inside that containing block, which #side-panel and the "..." button are not.
+   Both anchor() calls therefore fell back to their second value, and the pill ended up under the
+   bottom right corner. Here the transform is dropped in fullscreen (left: 100% + translateX(-100%)
+   is the same as right: 0), so the containing block is the screen again and every value below is
+   a screen coordinate. */
+#layout[player-fullscreened]:not([blyrics-dfs]):not([blyrics-karaoke]) .blyrics-dock,
+ytmusic-player-page[player-ui-state=FULLSCREEN]:not([blyrics-karaoke]) .blyrics-dock {
+  transform: none !important;
+  translate: none !important;
+  scale: none !important;
+  rotate: none !important;
+  filter: none !important;
+  -webkit-backdrop-filter: none !important;
+          backdrop-filter: none !important;
+  perspective: none !important;
+  contain: none !important;
+  container-type: normal !important;
+  content-visibility: visible !important;
+  will-change: auto !important;
+  left: auto !important;
+  right: 0 !important;
+  /* second recording (22 Dec, 10:28): the pill had a box (DOMRect 137 x 30 at x 855, y 110) but was not
+     drawn while autoscroll was paused. So it is also kept from being faded out or covered: the dock
+     is forced opaque and put above the lyrics layer (it still lets clicks through, see above). */
+  opacity: 1 !important;
+  visibility: visible !important;
+  z-index: 1000 !important;
+}
+
+/* The pill: centred on the lyrics panel, level with the "..." button. The values after the commas
+   are screen coordinates, used if an anchor cannot be found: 71vw is the middle of the lyrics
+   column, 32px the middle of the "..." button. */
+#layout[player-fullscreened]:not([blyrics-dfs]):not([blyrics-karaoke]) .autoscroll-resume-button:not([autoscroll-hidden="true"]) {
+  position: fixed !important;
+  top: calc(anchor(--fs-more center, 32px) - 15px) !important;
+  left: anchor(--fs-lyrics center, 71vw) !important;
+  right: auto !important;
+  bottom: auto !important;
+  margin: 0 !important;
+  translate: -50% 0 !important;
+  transform: none !important;
+  z-index: 1000 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
 }
 
 
@@ -2140,9 +2231,11 @@ html[blyrics-no-fs-controls] #layout#layout[player-fullscreened]:has(#blyrics-fs
   box-shadow: none !important;
 }
 
-/* --- shuffle ON / repeat ON: lit icon + soft pill ---------------------------------
+/* --- shuffle ON / repeat ON: lit icon, no box behind it (as in MSM Lite) ----------------
    YouTube Music flags the state differently across versions, so several signals are
-   accepted. Repeat already worked; shuffle was only listening for aria-pressed etc. */
+   accepted. Repeat already worked; shuffle was only listening for aria-pressed etc.
+   The semi-transparent grey square that used to appear behind the button once it was on
+   is gone: on = full white, off = dimmed, nothing else. */
 #layout[player-fullscreened]:has(#blyrics-fs-controls):not(:has([blyrics-karaoke])):not([blyrics-karaoke]) ytmusic-player-bar:is([shuffle-on], [shuffle_on], [shuffle-enabled], [shuffled]) .shuffle.ytmusic-player-bar,
 #layout[player-fullscreened]:has(#blyrics-fs-controls):not(:has([blyrics-karaoke])):not([blyrics-karaoke]) ytmusic-player-bar .shuffle.ytmusic-player-bar:is(
   [aria-pressed="true"], [aria-checked="true"], [active], [checked], [toggled], [pressed], .active, .toggled,
@@ -2150,8 +2243,14 @@ html[blyrics-no-fs-controls] #layout#layout[player-fullscreened]:has(#blyrics-fs
 ),
 #layout[player-fullscreened]:has(#blyrics-fs-controls):not(:has([blyrics-karaoke])):not([blyrics-karaoke]) ytmusic-player-bar:is([repeat-mode_="ALL"], [repeat-mode_="ONE"]) .repeat.ytmusic-player-bar {
   opacity: 1 !important;
-  background: rgba(255, 255, 255, 0.18) !important;
-  border-radius: 12px !important;
+}
+
+/* no background squares in any state (on, hover, press, keyboard focus) */
+#layout[player-fullscreened]:has(#blyrics-fs-controls):not(:has([blyrics-karaoke])):not([blyrics-karaoke]) ytmusic-player-bar :is(.shuffle, .repeat).ytmusic-player-bar,
+#layout[player-fullscreened]:has(#blyrics-fs-controls):not(:has([blyrics-karaoke])):not([blyrics-karaoke]) ytmusic-player-bar :is(.shuffle, .repeat).ytmusic-player-bar:is(:hover, :active, :focus, :focus-visible) {
+  background: none !important;
+  box-shadow: none !important;
+  outline: 0 !important;
 }
 
 /* --- fullscreen block (video / cover -> volume), centred vertically as one piece -----
@@ -3337,18 +3436,28 @@ ytmusic-player-page[player-fullscreened]:not([blyrics-dfs]):not([blyrics-karaoke
 ytmusic-player-page[player-fullscreened]:not([blyrics-dfs]):not([blyrics-karaoke]) .blyrics-fs-progress-slot .blyrics-progress { display: flex; flex-direction: column; gap: calc(0.8 * var(--sp-u)); }
 ytmusic-player-page[player-fullscreened]:not([blyrics-dfs]):not([blyrics-karaoke]) .blyrics-fs-progress-slot .blyrics-progress__times { font-size: calc(2.1 * var(--sp-u)) !important; line-height: 1.3 !important; }
 
-/* like / dislike: out of the button row, up into the title row, 5.2u each */
+/* like / dislike: out of the button row, up into the title row, as round glass buttons (style of MSM Lite):
+   dislike on the left, star (= like) at the right end, both vertically centred on title + artist.
+   Size / gap in --sp-u units (1u = 1% of the cover width): 4.5u is 28px at 1080p, like MSM Lite. */
+:root {
+  --pill-u: 4.5;                              /* button diameter */
+  --pill-gap-u: 1.3;                          /* space between dislike and star (about 8px) */
+  --pill-bg: rgb(255 255 255 / 0.14);
+  --pill-bg-hover: rgb(255 255 255 / 0.22);
+  --pill-border: 1px solid rgb(255 255 255 / 0.16);
+  --icon-star-outline: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z'/%3E%3C/svg%3E");
+  --icon-star-filled: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black' stroke='black' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z'/%3E%3C/svg%3E");
+}
+
 ytmusic-player-page[player-fullscreened]:not([blyrics-dfs]):not([blyrics-karaoke]) #blyrics-fs-controls :is(.blyrics-fs-like, .blyrics-fs-dislike) {
   position: absolute !important;
-  top: calc((9.88 - 5.2) / 2 * var(--sp-u));
-  width: calc(5.2 * var(--sp-u)) !important;
-  height: calc(5.2 * var(--sp-u)) !important;
-  opacity: 0.62;
+  top: calc((9.88 - var(--pill-u)) / 2 * var(--sp-u));
+  width: calc(var(--pill-u) * var(--sp-u)) !important;
+  height: calc(var(--pill-u) * var(--sp-u)) !important;
+  z-index: 3;
 }
-ytmusic-player-page[player-fullscreened]:not([blyrics-dfs]):not([blyrics-karaoke]) #blyrics-fs-controls .blyrics-fs-dislike { right: 0; }
-ytmusic-player-page[player-fullscreened]:not([blyrics-dfs]):not([blyrics-karaoke]) #blyrics-fs-controls .blyrics-fs-like { right: calc(7 * var(--sp-u)); }
-ytmusic-player-page[player-fullscreened]:not([blyrics-dfs]):not([blyrics-karaoke]) #blyrics-fs-controls :is(.blyrics-fs-like, .blyrics-fs-dislike) svg { width: 100% !important; height: 100% !important; scale: 1.6; }   /* the thumb is drawn small inside its box: scaled so it measures as wide as Spicy's heart (~32px) */
-ytmusic-player-page[player-fullscreened]:not([blyrics-dfs]):not([blyrics-karaoke]) #blyrics-fs-controls :is(.blyrics-fs-like, .blyrics-fs-dislike):is(:hover, [data-active]) { opacity: 1 !important; }
+ytmusic-player-page[player-fullscreened]:not([blyrics-dfs]):not([blyrics-karaoke]) #blyrics-fs-controls .blyrics-fs-like { right: 0; }
+ytmusic-player-page[player-fullscreened]:not([blyrics-dfs]):not([blyrics-karaoke]) #blyrics-fs-controls .blyrics-fs-dislike { right: calc((var(--pill-u) + var(--pill-gap-u)) * var(--sp-u)); }
 
 /* button row: 5 equal columns across W; prev / play / next in 2-3-4 */
 ytmusic-player-page[player-fullscreened]:not([blyrics-dfs]):not([blyrics-karaoke]) .blyrics-fs-transport-slot {
@@ -3444,36 +3553,41 @@ ytmusic-player-page[player-fullscreened]:not([blyrics-dfs]):not([blyrics-karaoke
 ytmusic-player-page[player-fullscreened]:not([blyrics-dfs]):not([blyrics-karaoke]) #blyrics-fs-column .blyrics-volume::before { margin-right: calc(-1.1 * var(--sp-u)); }
 ytmusic-player-page[player-fullscreened]:not([blyrics-dfs]):not([blyrics-karaoke]) #blyrics-fs-column .blyrics-volume .blyrics-volume__button { margin-left: calc(-0.35 * var(--sp-u)) !important; }
 
-/* like / dislike: Apple-style hand thumbs (Apple Music's own thumbs are SF Symbols "hand.thumbsup" / "hand.thumbsdown",
-   which cannot be bundled, so these are the closest open-source match: Heroicons "hand-thumb-up/down", MIT licence).
-   Outline = not set, solid = set (liked / disliked); always 100% white.
-   Previous note: hollow white thumb = not set, solid white thumb = set (liked / disliked).
-   YouTube Music's own icons are thin lines, which no CSS fill can fill cleanly (that is why they looked
-   grey and blotchy). The original drawing is hidden and two clean white thumbs are painted instead with a
-   mask: an outline (hollow inside) by default, a solid one while the button is active. Always 100% white,
-   same 5.2u box. Active = [data-active], [data-active="true"] or [aria-pressed="true"], the same
-   attributes the theme already used for this button. */
+/* like / dislike icons: MSM Lite look. A star for like (outline = not set, solid = liked) and a thumb-down for
+   dislike (outline = not set, solid = disliked), 16px inside the 28px circle, always 100% white.
+   YouTube Music's own thin-line icons cannot be filled cleanly, so they are hidden and the icons are painted with
+   a mask instead. Active = [data-active] (not "false"), or [aria-pressed="true"], the same attributes the theme
+   used before. The thumb-down is Heroicons "hand-thumb-down" (MIT); the star is the one from the MSM Lite theme. */
 ytmusic-player-page[player-fullscreened]:not([blyrics-dfs]):not([blyrics-karaoke]) #blyrics-fs-controls :is(.blyrics-fs-like, .blyrics-fs-dislike) {
+  box-sizing: border-box !important;
+  display: block !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  background: var(--pill-bg) !important;
+  border: var(--pill-border) !important;
   color: #fff !important;
   opacity: 1 !important;
+  transition: background-color 0.15s ease, scale 0.15s ease !important;
 }
-ytmusic-player-page[player-fullscreened]:not([blyrics-dfs]):not([blyrics-karaoke]) #blyrics-fs-controls :is(.blyrics-fs-like, .blyrics-fs-dislike) svg,
+ytmusic-player-page[player-fullscreened]:not([blyrics-dfs]):not([blyrics-karaoke]) #blyrics-fs-controls :is(.blyrics-fs-like, .blyrics-fs-dislike):hover { background: var(--pill-bg-hover) !important; }
+ytmusic-player-page[player-fullscreened]:not([blyrics-dfs]):not([blyrics-karaoke]) #blyrics-fs-controls :is(.blyrics-fs-like, .blyrics-fs-dislike):active { scale: 0.92; }
+ytmusic-player-page[player-fullscreened]:not([blyrics-dfs]):not([blyrics-karaoke]) #blyrics-fs-controls :is(.blyrics-fs-like, .blyrics-fs-dislike) :is(svg, .blyrics-fs-rate-icon),
 ytmusic-player-page[player-fullscreened]:not([blyrics-dfs]):not([blyrics-karaoke]) #blyrics-fs-controls :is(.blyrics-fs-like, .blyrics-fs-dislike)::before { display: none !important; }
 ytmusic-player-page[player-fullscreened]:not([blyrics-dfs]):not([blyrics-karaoke]) #blyrics-fs-controls :is(.blyrics-fs-like, .blyrics-fs-dislike)::after {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: 21.5%;                 /* 16px icon in the 28px circle */
   background: #fff;
   -webkit-mask: var(--thumb-off) center / contain no-repeat;
           mask: var(--thumb-off) center / contain no-repeat;
 }
-ytmusic-player-page[player-fullscreened]:not([blyrics-dfs]):not([blyrics-karaoke]) #blyrics-fs-controls :is(.blyrics-fs-like, .blyrics-fs-dislike):is([data-active=""], [data-active="true"], [aria-pressed="true"])::after {
+ytmusic-player-page[player-fullscreened]:not([blyrics-dfs]):not([blyrics-karaoke]) #blyrics-fs-controls :is(.blyrics-fs-like, .blyrics-fs-dislike):is([data-active]:not([data-active="false"]), [aria-pressed="true"])::after {
   -webkit-mask: var(--thumb-on) center / contain no-repeat;
           mask: var(--thumb-on) center / contain no-repeat;
 }
 ytmusic-player-page[player-fullscreened]:not([blyrics-dfs]):not([blyrics-karaoke]) #blyrics-fs-controls .blyrics-fs-like {
-  --thumb-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.633 10.25c.806 0 1.533-.446 2.031-1.08a9.041 9.041 0 0 1 2.861-2.4c.723-.384 1.35-.956 1.653-1.715a4.498 4.498 0 0 0 .322-1.672V2.75a.75.75 0 0 1 .75-.75 2.25 2.25 0 0 1 2.25 2.25c0 1.152-.26 2.243-.723 3.218-.266.558.107 1.282.725 1.282m0 0h3.126c1.026 0 1.945.694 2.054 1.715.045.422.068.85.068 1.285a11.95 11.95 0 0 1-2.649 7.521c-.388.482-.987.729-1.605.729H13.48c-.483 0-.964-.078-1.423-.23l-3.114-1.04a4.501 4.501 0 0 0-1.423-.23H5.904m10.598-9.75H14.25M5.904 18.5c.083.205.173.405.27.602.197.4-.078.898-.523.898h-.908c-.889 0-1.713-.518-1.972-1.368a12 12 0 0 1-.521-3.507c0-1.553.295-3.036.831-4.398C3.387 9.953 4.167 9.5 5 9.5h1.053c.472 0 .745.556.5.96a8.958 8.958 0 0 0-1.302 4.665c0 1.194.232 2.333.654 3.375Z'/%3E%3C/svg%3E");
-  --thumb-on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M7.493 18.5c-.425 0-.82-.236-.975-.632A7.48 7.48 0 0 1 6 15.125c0-1.75.599-3.358 1.602-4.634.151-.192.373-.309.6-.397.473-.183.89-.514 1.212-.924a9.042 9.042 0 0 1 2.861-2.4c.723-.384 1.35-.956 1.653-1.715a4.498 4.498 0 0 0 .322-1.672V2.75A.75.75 0 0 1 15 2a2.25 2.25 0 0 1 2.25 2.25c0 1.152-.26 2.243-.723 3.218-.266.558.107 1.282.725 1.282h3.126c1.026 0 1.945.694 2.054 1.715.045.422.068.85.068 1.285a11.95 11.95 0 0 1-2.649 7.521c-.388.482-.987.729-1.605.729H14.23c-.483 0-.964-.078-1.423-.23l-3.114-1.04a4.501 4.501 0 0 0-1.423-.23h-.777ZM2.331 10.727a11.969 11.969 0 0 0-.831 4.398 12 12 0 0 0 .52 3.507C2.28 19.482 3.105 20 3.994 20H4.9c.445 0 .72-.498.523-.898a8.963 8.963 0 0 1-.924-3.977c0-1.708.476-3.305 1.302-4.666.245-.403-.028-.959-.5-.959H4.25c-.832 0-1.612.453-1.918 1.227Z'/%3E%3C/svg%3E");
+  --thumb-off: var(--icon-star-outline);
+  --thumb-on: var(--icon-star-filled);
 }
 ytmusic-player-page[player-fullscreened]:not([blyrics-dfs]):not([blyrics-karaoke]) #blyrics-fs-controls .blyrics-fs-dislike {
   --thumb-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7.498 15.25H4.372c-1.026 0-1.945-.694-2.054-1.715a12.137 12.137 0 0 1-.068-1.285c0-2.848.992-5.464 2.649-7.521C5.287 4.247 5.886 4 6.504 4h4.016a4.5 4.5 0 0 1 1.423.23l3.114 1.04a4.5 4.5 0 0 0 1.423.23h1.294M7.498 15.25c.618 0 .991.724.725 1.282A7.471 7.471 0 0 0 7.5 19.75 2.25 2.25 0 0 0 9.75 22a.75.75 0 0 0 .75-.75v-.633c0-.573.11-1.14.322-1.672.304-.76.93-1.33 1.653-1.715a9.04 9.04 0 0 0 2.86-2.4c.498-.634 1.226-1.08 2.032-1.08h.384m-10.253 1.5H9.7m8.075-9.75c.01.05.027.1.05.148.593 1.2.925 2.55.925 3.977 0 1.487-.36 2.89-.999 4.125m.023-8.25c-.076-.365.183-.75.575-.75h.908c.889 0 1.713.518 1.972 1.368.339 1.11.521 2.287.521 3.507 0 1.553-.295 3.036-.831 4.398-.306.774-1.086 1.227-1.918 1.227h-1.053c-.472 0-.745-.556-.5-.96a8.95 8.95 0 0 0 .303-.54'/%3E%3C/svg%3E");
@@ -3750,4 +3864,97 @@ ytmusic-miniplayer ytmusic-track-info {
   ytmusic-shelf-renderer:not(ytmusic-player-page *) ytmusic-responsive-list-item-renderer { transition: none !important; }
 
   ytmusic-two-row-item-renderer:hover { transform: none; }
+}
+
+
+/* Generated by create-bl-theme migrate */
+/* =====================================================================
+   LYRICS (Better Lyrics 3.2 @lyrics block): Minimalism Music
+   Produced by `create-bl-theme migrate` from the old --blyrics-* settings of this file, then
+   checked with the extension's own compiler. Sizes: 3rem, 4rem from 1400px, 5rem from 1600px,
+   6rem from 1800px. Sung lines vanish, lines ahead sit flat at 75%, unsung words rest 0.12em
+   low and rise when sung, glow only on held notes, the focused line sits 45% down the panel.
+   ===================================================================== */
+@lyrics {
+  translation {
+    margin: 8px 0 0;
+    color: inherit;
+    font-size: 0.40em;
+    letter-spacing: 0;
+    padding: 0;
+    font-weight: 700;
+  }
+  romanization {
+    margin: 8px 0 0;
+    padding: 0;
+    color: inherit;
+    font-size: 0.40em;
+    letter-spacing: 0;
+    background: transparent;
+    font-weight: 700;
+  }
+  line {
+    font-size: responsive(3rem, 1400px 4rem, 1600px 5rem, 1800px 6rem);
+    /* 600 in the old file, but only the Regular and Bold faces are loaded, so it always drew Bold. 700 keeps that look. */
+    font-weight: 700;
+    fade-in: 0.45s;
+    focus {
+      before {
+        opacity: 1 0 0;
+      }
+      after {
+        opacity: 1 0.75;
+      }
+    }
+    browsing-opacity: 0.75;
+    font-family: 'SF Pro Display', sans-serif;
+  }
+  word {
+    wobble: false;
+    glow {
+      duration-ratio: 1.3;
+      radius-to: 0rem;
+      easing: cubic-bezier(1, -0.004, 0.776, 0.997);
+      color: color(display-p3 1 1 1 / 0.0001);
+      long-color: color(display-p3 1 1 1 / 1);
+      long-threshold: 1500;
+    }
+    rest-transform: translateY(0.12em);
+  }
+  panel {
+    /* content-top: 10px was removed. An explicit top length replaces the automatic space that lets the
+       first lines sit at the scroll target, so at the start of a song the lyrics were stuck at the top
+       of the panel instead of starting centred (scroll { target: 0.45 } below). */
+    content-left: 20px;
+    content-right: 10px;
+    no-lyrics-text: "You'll have to guess the lyrics for this one.";
+    hide-instrumental-only: true;
+    line-synced-animation-delay: 0;
+  }
+  line:hover {
+    opacity: 1;
+    scale: 1.01;
+  }
+  instrumental {
+    icon: dots;
+    pulse-scale: 1.14;
+    pulse-duration: 3s;
+    idle-opacity: 0.3;
+    pulse-opacity: 0.6;
+    fade-duration: 500ms;
+  }
+  backing {
+    font-size: 1em;
+    margin-top: 0;
+    font-weight: 700;
+  }
+  scroll {
+    target: 0.45;
+  }
+
+  when synced {
+    word {
+      rest-transform: none;
+    }
+  }
 }
