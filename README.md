@@ -17,7 +17,7 @@ Lyrics from **Minimalism Music**, everything around them from **Apple Music**, a
 
 ## Requirements
 
-- Better Lyrics 3.2.0.2 (canary) or newer. The theme is written for the new `@lyrics` renderer.
+- Better Lyrics 3.2.0.1 (canary) or newer. The theme is written for the new `@lyrics` renderer.
 - Chromium 125 or newer for the square-video layout (the rest works in older browsers).
 
 ## Files
