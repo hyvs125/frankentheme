@@ -1,5 +1,4 @@
-[Uploading README.md…]()
-# FrankenTheme
+# frankentheme
 
 A [Better Lyrics](https://github.com/better-lyrics/better-lyrics) theme for YouTube Music.
 Lyrics from **Minimalism Music**, everything around them from **Apple Music**, and a fullscreen player laid out like **Spicy Lyrics**.
