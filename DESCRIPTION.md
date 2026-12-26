@@ -1,4 +1,3 @@
-[DESCRIPTION.md](https://github.com/user-attachments/files/36856165/DESCRIPTION.md)
 frankentheme, Minimalism Music lyrics, wrapped in an Apple Music look for the rest of YouTube Music, with a fullscreen player laid out like Spicy Lyrics.
 
 ## Features
