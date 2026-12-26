@@ -1,3 +1,4 @@
+[Uploading README.md…]()
 # FrankenTheme
 
 A [Better Lyrics](https://github.com/better-lyrics/better-lyrics) theme for YouTube Music.
@@ -13,18 +14,19 @@ Lyrics from **Minimalism Music**, everything around them from **Apple Music**, a
 
 - **From the store (after it is accepted):** Better Lyrics options, **Themes** tab, **Browse Themes**, search for "FrankenTheme".
 - **Directly from this repo:** Better Lyrics options, **Themes** tab, **Install from URL**, and paste this repository's URL.
-- **Manually:** copy the contents of `style.css` into Better Lyrics options, **Custom CSS**.
+- **Manually:** paste the contents of `style.rics` into the Better Lyrics options editor.
 
 ## Requirements
 
-- Better Lyrics 3.1 or newer (WebGL renderer).
+- Better Lyrics 3.2.0.2 (canary) or newer. The theme is written for the new `@lyrics` renderer.
 - Chromium 125 or newer for the square-video layout (the rest works in older browsers).
 
 ## Files
 
 | File | Purpose |
 |---|---|
-| `style.css` | The theme |
+| `style.rics` | The theme |
+| `shader.json` | Background shader settings |
 | `metadata.json` | Store information |
 | `DESCRIPTION.md` | Store description |
 | `images/` | Screenshots (1280x720) |
